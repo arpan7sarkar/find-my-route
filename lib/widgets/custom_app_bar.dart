@@ -1,6 +1,7 @@
 import 'package:flutter/material.dart';
 import 'package:transport/pages/profile_page.dart';
 
+
 class CustomAppBar extends StatelessWidget implements PreferredSizeWidget {
   final String title;
 
@@ -18,12 +19,6 @@ class CustomAppBar extends StatelessWidget implements PreferredSizeWidget {
   @override
   Widget build(BuildContext context) {
     return AppBar(
-      leading: IconButton(
-        icon: const Icon(Icons.menu, color: Colors.black),
-        onPressed: () {
-          // Navigation to drawer
-        },
-      ),
       title: Text(
         title,
         style: const TextStyle(

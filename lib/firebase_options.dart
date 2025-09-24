@@ -29,7 +29,7 @@ class DefaultFirebaseOptions {
   }
 
   static const FirebaseOptions web = FirebaseOptions(
-    apiKey: 'Enter your api key here',
+    apiKey: 'AIzaSyD8_L_spUBZn0T5F1d0HNMwB4cKohOH2W0',
     authDomain: 'find-my-bus-77f98.firebaseapp.com',
     projectId: 'find-my-bus-77f98',
     storageBucket: 'find-my-bus-77f98.firebasestorage.app',
@@ -39,7 +39,7 @@ class DefaultFirebaseOptions {
   );
 
   static const FirebaseOptions android = FirebaseOptions(
-    apiKey: 'Enter your api key here',
+    apiKey: 'AIzaSyD8_L_spUBZn0T5F1d0HNMwB4cKohOH2W0',
     authDomain: 'find-my-bus-77f98.firebaseapp.com',
     projectId: 'find-my-bus-77f98',
     storageBucket: 'find-my-bus-77f98.firebasestorage.app',
@@ -48,7 +48,7 @@ class DefaultFirebaseOptions {
   );
 
   static const FirebaseOptions ios = FirebaseOptions(
-    apiKey: 'Enter your api key here',
+    apiKey: 'AIzaSyD8_L_spUBZn0T5F1d0HNMwB4cKohOH2W0',
     authDomain: 'find-my-bus-77f98.firebaseapp.com',
     projectId: 'find-my-bus-77f98',
     storageBucket: 'find-my-bus-77f98.firebasestorage.app',
@@ -57,7 +57,7 @@ class DefaultFirebaseOptions {
   );
 
   static const FirebaseOptions macos = FirebaseOptions(
-    apiKey: 'Enter your api key here',
+    apiKey: 'AIzaSyD8_L_spUBZn0T5F1d0HNMwB4cKohOH2W0',
     authDomain: 'find-my-bus-77f98.firebaseapp.com',
     projectId: 'find-my-bus-77f98',
     storageBucket: 'find-my-bus-77f98.firebasestorage.app',
@@ -66,7 +66,7 @@ class DefaultFirebaseOptions {
   );
 
   static const FirebaseOptions windows = FirebaseOptions(
-    apiKey: 'Enter your api key here',
+    apiKey: 'AIzaSyD8_L_spUBZn0T5F1d0HNMwB4cKohOH2W0',
     authDomain: 'find-my-bus-77f98.firebaseapp.com',
     projectId: 'find-my-bus-77f98',
     storageBucket: 'find-my-bus-77f98.firebasestorage.app',

@@ -1,15 +1,14 @@
 import 'package:flutter/material.dart';
 import 'package:geolocator/geolocator.dart';
-import '../widgets/custom_app_bar.dart';
-import '../widgets/nearby_locations.dart';
-import '../widgets/bottom_navigation.dart';
-import 'routes_page.dart';
-import 'community_page.dart';
-import 'saathi_page.dart';
+import 'package:google_maps_flutter/google_maps_flutter.dart';
 import 'package:transport/pages/map_page_two.dart';
-import 'package:flutter_map/flutter_map.dart';
-import 'package:latlong2/latlong.dart';
-// import 'map_page.dart';
+import 'package:transport/widgets/custom_app_bar.dart';
+import 'package:transport/widgets/custom_drawer.dart';
+import 'package:transport/widgets/nearby_locations.dart';
+import 'package:transport/widgets/bottom_navigation.dart';
+import 'package:transport/pages/routes_page.dart';
+import 'package:transport/pages/community_page.dart';
+import 'package:transport/pages/saathi_page.dart';
 
 class HomePage extends StatefulWidget {
   const HomePage({super.key});
@@ -20,6 +19,7 @@ class HomePage extends StatefulWidget {
 
 class _HomePageState extends State<HomePage> {
   int _currentIndex = 0;
+  GoogleMapController? _mapController;
 
   // Use controllers so we can programmatically update the text fields
   late final TextEditingController _startController;
@@ -33,6 +33,12 @@ class _HomePageState extends State<HomePage> {
   double? long;
   bool _isLoadingLocation = false;
 
+  final LatLng _defaultCenter = const LatLng(22.6983936, 88.3949568);
+  
+  void _onMapCreated(GoogleMapController controller) {
+    _mapController = controller;
+  }
+
   @override
   void initState() {
     super.initState();
@@ -42,12 +48,13 @@ class _HomePageState extends State<HomePage> {
 
   @override
   void dispose() {
+    _mapController?.dispose();
     _startController.dispose();
     _endController.dispose();
     super.dispose();
   }
 
-  void _getCurrentLocation() async {
+  Future<void> _getCurrentLocation() async {
     setState(() {
       _isLoadingLocation = true;
     });
@@ -59,12 +66,14 @@ class _HomePageState extends State<HomePage> {
         permission = await Geolocator.requestPermission();
         if (permission == LocationPermission.denied ||
             permission == LocationPermission.deniedForever) {
-          ScaffoldMessenger.of(context).showSnackBar(
-            const SnackBar(
-              content: Text('Location permission denied'),
-              backgroundColor: Colors.red,
-            ),
-          );
+          if (mounted) {
+            ScaffoldMessenger.of(context).showSnackBar(
+              const SnackBar(
+                content: Text('Location permission denied'),
+                backgroundColor: Colors.red,
+              ),
+            );
+          }
           return;
         }
       }
@@ -73,34 +82,51 @@ class _HomePageState extends State<HomePage> {
         desiredAccuracy: LocationAccuracy.best,
       );
       
-      setState(() {
-        lat = position.latitude;
-        long = position.longitude;
-      });
-      
-      ScaffoldMessenger.of(context).showSnackBar(
-        SnackBar(
-          content: Text('Location: ${lat!.toStringAsFixed(6)}, ${long!.toStringAsFixed(6)}'),
-          backgroundColor: Colors.green,
-        ),
-      );
+      if (mounted) {
+        setState(() {
+          lat = position.latitude;
+          long = position.longitude;
+        });
+        
+        // Animate camera to new position
+        _mapController?.animateCamera(
+          CameraUpdate.newLatLngZoom(
+            LatLng(lat!, long!),
+            15,
+          ),
+        );
+        
+        ScaffoldMessenger.of(context).showSnackBar(
+          SnackBar(
+            content: Text('Location: ${lat!.toStringAsFixed(6)}, ${long!.toStringAsFixed(6)}'),
+            backgroundColor: Colors.green,
+          ),
+        );
+      }
     } catch (e) {
-      ScaffoldMessenger.of(context).showSnackBar(
-        SnackBar(
-          content: Text('Error getting location: $e'),
-          backgroundColor: Colors.red,
-        ),
-      );
+      if (mounted) {
+        ScaffoldMessenger.of(context).showSnackBar(
+          SnackBar(
+            content: Text('Error getting location: $e'),
+            backgroundColor: Colors.red,
+          ),
+        );
+      }
     } finally {
-      setState(() {
-        _isLoadingLocation = false;
-      });
+      if (mounted) {
+        setState(() {
+          _isLoadingLocation = false;
+        });
+      }
     }
   }
 
   Widget _buildHomePage() {
     return Scaffold(
+      extendBodyBehindAppBar: false,
       appBar: CustomAppBar(title: 'Find My Route'),
+      drawer: const CustomDrawer(),
+      drawerScrimColor: Colors.transparent,
       body: SingleChildScrollView(
         child: Column(
           children: [
@@ -123,40 +149,30 @@ class _HomePageState extends State<HomePage> {
                 borderRadius: BorderRadius.circular(12),
                 child: Stack(
                   children: [
-                    FlutterMap(
-                      options: MapOptions(
-                        initialCenter: LatLng(lat ?? 22.6983936, long ?? 88.3949568),
-                        initialZoom: 11.0,
-                        interactionOptions: const InteractionOptions(
-                          flags: ~InteractiveFlag.doubleTapDragZoom,
+                    GoogleMap(
+                      onMapCreated: _onMapCreated,
+                      initialCameraPosition: CameraPosition(
+                        target: LatLng(
+                          lat ?? _defaultCenter.latitude, 
+                          long ?? _defaultCenter.longitude,
                         ),
+                        zoom: 11,
                       ),
-                      children: [
-                        TileLayer(
-                          urlTemplate: 'https://tile.openstreetmap.org/{z}/{x}/{y}.png',
-                          userAgentPackageName: 'dev.fleaflet.flutter_map.example',
-                        ),
-                        MarkerLayer(
-                          markers: [
-                            Marker(
-                              point: LatLng(lat ?? 22.6983936, long ?? 88.3949568),
-                              width: 60,
-                              height: 60,
-                              alignment: Alignment.center,
-                              child: const Icon(Icons.location_on, color: Colors.red, size: 50),
-                            ),
-                            // Add current location marker if available
-                            if (lat != null && long != null)
-                              Marker(
-                                point: LatLng(lat!, long!),
-                                width: 60,
-                                height: 60,
-                                alignment: Alignment.center,
-                                child: const Icon(Icons.my_location, color: Colors.transparent, size: 50),
-                              ),
-                          ],
-                        ),
-                      ],
+                      myLocationEnabled: true,
+                      myLocationButtonEnabled: false,
+                      zoomControlsEnabled: false,
+                      markers: {
+                        if (lat != null && long != null)
+                          Marker(
+                            markerId: const MarkerId('current_location'),
+                            position: LatLng(lat!, long!),
+                            icon: BitmapDescriptor.defaultMarkerWithHue(BitmapDescriptor.hueRed),
+                            infoWindow: const InfoWindow(title: 'Your Location'),
+                          ),
+                      },
+                      onTap: (LatLng position) {
+                        // Handle map tap if needed
+                      },
                     ),
                     // Location button in bottom right corner
                     Positioned(
@@ -396,7 +412,8 @@ class _HomePageState extends State<HomePage> {
   Widget build(BuildContext context) {
     final List<Widget> pages = [
       _buildHomePage(),
-      // MapPage(),
+      // const MapPage(),
+      // GoogleMapPage(),
       MapPageTwo(),
       // LocationPage(),
       const RoutesPage(),

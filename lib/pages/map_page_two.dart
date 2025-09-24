@@ -1,6 +1,5 @@
 import 'package:flutter/material.dart';
-import 'package:flutter_map/flutter_map.dart';
-import 'package:latlong2/latlong.dart';
+import 'package:google_maps_flutter/google_maps_flutter.dart';
 import 'package:geolocator/geolocator.dart';
 import 'package:transport/widgets/custom_app_bar.dart';
 
@@ -12,17 +11,21 @@ class MapPageTwo extends StatefulWidget {
 }
 
 class _MapPageTwoState extends State<MapPageTwo> {
-  double? lat;
-  double? long;
+  GoogleMapController? mapController;
+  LatLng _currentPosition = const LatLng(22.6983936, 88.3949568); // initial
   bool _isLoadingLocation = false;
 
-  void _getCurrentLocation() async {
-    setState(() {
-      _isLoadingLocation = true;
-    });
+  Marker get _currentMarker => Marker(
+        markerId: const MarkerId('current'),
+        position: _currentPosition,
+        icon: BitmapDescriptor.defaultMarkerWithHue(BitmapDescriptor.hueRed),
+      );
+
+  Future<void> _getCurrentLocation() async {
+    setState(() => _isLoadingLocation = true);
 
     try {
-      var permission = await Geolocator.checkPermission();
+      LocationPermission permission = await Geolocator.checkPermission();
       if (permission == LocationPermission.denied ||
           permission == LocationPermission.deniedForever) {
         permission = await Geolocator.requestPermission();
@@ -34,23 +37,28 @@ class _MapPageTwoState extends State<MapPageTwo> {
               backgroundColor: Colors.red,
             ),
           );
+          setState(() => _isLoadingLocation = false);
           return;
         }
       }
 
-      var position = await Geolocator.getCurrentPosition(
+      Position position = await Geolocator.getCurrentPosition(
         desiredAccuracy: LocationAccuracy.best,
       );
 
       setState(() {
-        lat = position.latitude;
-        long = position.longitude;
+        _currentPosition = LatLng(position.latitude, position.longitude);
       });
+
+      // Move camera to current location
+      mapController?.animateCamera(
+        CameraUpdate.newLatLng(_currentPosition),
+      );
 
       ScaffoldMessenger.of(context).showSnackBar(
         SnackBar(
           content: Text(
-            'Location: ${lat!.toStringAsFixed(6)}, ${long!.toStringAsFixed(6)}',
+            'Location: ${position.latitude.toStringAsFixed(6)}, ${position.longitude.toStringAsFixed(6)}',
           ),
           backgroundColor: Colors.green,
         ),
@@ -63,10 +71,12 @@ class _MapPageTwoState extends State<MapPageTwo> {
         ),
       );
     } finally {
-      setState(() {
-        _isLoadingLocation = false;
-      });
+      setState(() => _isLoadingLocation = false);
     }
+  }
+
+  void _onMapCreated(GoogleMapController controller) {
+    mapController = controller;
   }
 
   @override
@@ -75,94 +85,30 @@ class _MapPageTwoState extends State<MapPageTwo> {
       appBar: CustomAppBar(title: 'Find My Route'),
       body: Stack(
         children: [
-          FlutterMap(
-            options: MapOptions(
-              initialCenter: LatLng(22.6983936, 88.3949568),
-              // 22.6983936 88.3949568
-              initialZoom: 11.0,
-              interactionOptions: const InteractionOptions(
-                flags: ~InteractiveFlag.doubleTapDragZoom,
-              ),
+          GoogleMap(
+            onMapCreated: _onMapCreated,
+            initialCameraPosition: CameraPosition(
+              target: _currentPosition,
+              zoom: 15,
             ),
-            children: [
-              openStreetMapTileLayer,
-              MarkerLayer(
-                markers: [
-                  Marker(
-                    point: LatLng(lat ?? 22.6983936, long ?? 88.3949568),
-                    width: 60,
-                    height: 60,
-                    alignment: Alignment.center,
-                    child: const Icon(
-                      Icons.location_on,
-                      color: Colors.red,
-                      size: 50,
-                    ),
-                  ),
-                  // Add current location marker if available
-                  if (lat != null && long != null)
-                    Marker(
-                      point: LatLng(lat!, long!),
-                      width: 60,
-                      height: 60,
-                      alignment: Alignment.center,
-                      child: const Icon(
-                        Icons.my_location,
-                        color: Colors.transparent,
-                        size: 50,
-                      ),
-                    ),
-                ],
-              ),
-            ],
+            markers: {_currentMarker}, // only one marker
+            myLocationEnabled: true,
+            myLocationButtonEnabled: false,
           ),
-          // Location button in bottom right corner
+
+          // Floating button to get current location
           Positioned(
             bottom: 20,
             right: 20,
-            child: Container(
-              decoration: BoxDecoration(
-                color: Colors.white,
-                borderRadius: BorderRadius.circular(30),
-                boxShadow: [
-                  BoxShadow(
-                    color: Colors.black.withOpacity(0.2),
-                    spreadRadius: 2,
-                    blurRadius: 8,
-                    offset: const Offset(0, 2),
-                  ),
-                ],
-              ),
-              child: Material(
-                color: Colors.transparent,
-                child: InkWell(
-                  borderRadius: BorderRadius.circular(30),
-                  onTap: _isLoadingLocation ? null : _getCurrentLocation,
-                  child: Container(
-                    width: 60,
-                    height: 60,
-                    decoration: BoxDecoration(
-                      borderRadius: BorderRadius.circular(30),
-                    ),
-                    child: _isLoadingLocation
-                        ? const Center(
-                            child: SizedBox(
-                              width: 24,
-                              height: 24,
-                              child: CircularProgressIndicator(
-                                strokeWidth: 2,
-                                color: Colors.blue,
-                              ),
-                            ),
-                          )
-                        : const Icon(
-                            Icons.my_location,
-                            color: Colors.blue,
-                            size: 28,
-                          ),
-                  ),
-                ),
-              ),
+            child: FloatingActionButton(
+              backgroundColor: Colors.white,
+              onPressed: _isLoadingLocation ? null : _getCurrentLocation,
+              child: _isLoadingLocation
+                  ? const CircularProgressIndicator(
+                      color: Colors.blue,
+                      strokeWidth: 2,
+                    )
+                  : const Icon(Icons.my_location, color: Colors.blue),
             ),
           ),
         ],
@@ -170,8 +116,3 @@ class _MapPageTwoState extends State<MapPageTwo> {
     );
   }
 }
-
-TileLayer get openStreetMapTileLayer => TileLayer(
-  urlTemplate: 'https://tile.openstreetmap.org/{z}/{x}/{y}.png',
-  userAgentPackageName: 'dev.fleaflet.flutter_map.example',
-);
